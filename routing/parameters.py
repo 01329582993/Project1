@@ -172,6 +172,36 @@ ROUTING_PARAMETER_DEFINITIONS = {
             "minimum": 0.1, "maximum": 120.0, "step": 0.1,
         },
     },
+    "TRUAV": {
+        "hello_interval_s": {
+            "label": "Beacon interval", "unit": "s", "default": 0.5,
+            "minimum": 0.05, "maximum": 10.0, "step": 0.05,
+        },
+        "learning_rate": {
+            "label": "Q-learning alpha", "unit": "", "default": 0.15,
+            "minimum": 0.01, "maximum": 1.0, "step": 0.01,
+        },
+        "discount_factor": {
+            "label": "Discount gamma", "unit": "", "default": 0.95,
+            "minimum": 0.1, "maximum": 0.99, "step": 0.01,
+        },
+        "w_alpha": {
+            "label": "Relay reward weight", "unit": "", "default": 1.0,
+            "minimum": 0.0, "maximum": 5.0, "step": 0.05,
+        },
+        "w_beta": {
+            "label": "Coverage reward weight", "unit": "", "default": 0.8,
+            "minimum": 0.0, "maximum": 5.0, "step": 0.05,
+        },
+        "w_gamma": {
+            "label": "Energy penalty weight", "unit": "", "default": 0.15,
+            "minimum": 0.0, "maximum": 2.0, "step": 0.05,
+        },
+        "w_delta": {
+            "label": "Overlap penalty weight", "unit": "", "default": 0.20,
+            "minimum": 0.0, "maximum": 2.0, "step": 0.05,
+        },
+    },
 }
 
 
