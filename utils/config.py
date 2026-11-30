@@ -127,6 +127,10 @@ DRL_ROUTING_PROTOCOL_CLASS = None
 DRL_HELLO_PACKET_CLASS = None
 DRL_NEIGHBOR_TABLE_CLASS = None
 
+# TRUAV VANET ground layer (disabled by default for standard UAV-only scenes)
+ENABLE_VANET = False
+VANET_VEHICLES = 200
+
 
 def reset_runtime_ids():
     global GL_ID_DATA_PACKET, GL_ID_HELLO_PACKET, GL_ID_ACK_PACKET, GL_ID_VF_PACKET, GL_ID_GRAD_MESSAGE
