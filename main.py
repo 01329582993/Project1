@@ -3,11 +3,7 @@ import json
 from pathlib import Path
 
 import simpy
-import uvicorn
 
-from scene.compiler import compile_scene
-from scene.models import GeoBounds, SceneModel
-from scene.osm_importer import fetch_osm_scene
 from simulator.simulator import Simulator
 from utils import config
 
@@ -19,6 +15,10 @@ def run_simulation(arguments):
     config.NUMBER_OF_DRONES = arguments.nodes
     config.MAX_TTL = arguments.nodes + 1
     config.SIONNA_SAMPLES_PER_SOURCE = arguments.samples
+    if getattr(arguments, "vanet", False) or arguments.routing.upper() == "TRUAV":
+        config.ENABLE_VANET = True
+        config.CHANNEL_MODE = "truav"
+        config.SIONNA_SCENE_PATH = str(config.PROJECT_ROOT / "scenarios" / "truav_urban_vanet.json")
     environment = simpy.Environment()
     simulator = Simulator(
         seed=arguments.seed,
@@ -35,11 +35,16 @@ def run_simulation(arguments):
 
 
 def compile_scene_file(arguments):
+    from scene.compiler import compile_scene
+    from scene.models import SceneModel
     scene = SceneModel.model_validate_json(Path(arguments.input).read_text(encoding="utf-8"))
     print(compile_scene(scene, arguments.output))
 
 
 def import_osm(arguments):
+    from scene.compiler import compile_scene
+    from scene.models import GeoBounds
+    from scene.osm_importer import fetch_osm_scene
     bounds = GeoBounds(south=arguments.south, west=arguments.west,
                        north=arguments.north, east=arguments.east)
     scene = fetch_osm_scene(bounds, arguments.name)
@@ -56,9 +61,10 @@ def parser():
     run.add_argument("--duration", type=float, default=20)
     run.add_argument("--seed", type=int, default=2025)
     run.add_argument("--routing", default="Greedy",
-                     choices=["Greedy", "DSDV", "GRAD", "OPAR", "QRouting", "QFANET", "QGeo", "QMR", "Baseline_DRL", "RLFR"])
+                     choices=["Greedy", "DSDV", "GRAD", "OPAR", "QRouting", "QFANET", "QGeo", "QMR", "Baseline_DRL", "RLFR", "TRUAV"])
     run.add_argument("--mac", default="CSMA_CA")
     run.add_argument("--mobility", default="GaussMarkov3D")
+    run.add_argument("--vanet", action="store_true", help="Enable TRUAV 200-vehicle urban VANET & 4-RSU ground layer")
     run.add_argument("--uav-speed", type=float, default=config.UAV_SPEED)
     run.add_argument("--samples", type=int, default=100000)
     run.set_defaults(handler=run_simulation)
@@ -66,7 +72,7 @@ def parser():
     serve = commands.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    serve.set_defaults(handler=lambda args: uvicorn.run("api.app:app", host=args.host, port=args.port))
+    serve.set_defaults(handler=lambda args: __import__("uvicorn").run("api.app:app", host=args.host, port=args.port))
 
     compile_command = commands.add_parser("compile-scene")
     compile_command.add_argument("input")
