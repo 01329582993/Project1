@@ -1,9 +1,11 @@
 import random
 from pathlib import Path
 
+import numpy as np
 import simpy
 
 from entities.drone import Drone
+from entities.vanet import RSU_POSITIONS, RSUNode, UrbanVehicleSwarm
 from mobility import start_coords
 from phy.channel import Channel
 from scene.airspace import Airspace
@@ -37,6 +39,9 @@ class Simulator:
         self.action_queue = action_queue
         self.obs_queue = obs_queue
         scene_path = Path(config.SIONNA_SCENE_PATH).with_name("scene.json")
+        if not scene_path.exists():
+            fallback_name = "truav_urban_vanet.json" if getattr(config, "ENABLE_VANET", False) else "default_scene.json"
+            scene_path = config.PROJECT_ROOT / "scenarios" / fallback_name
         self.airspace = Airspace.from_file(
             scene_path,
             max_height=config.MAP_HEIGHT,
@@ -46,6 +51,13 @@ class Simulator:
         config.MAP_LENGTH = self.airspace.size_x
         config.MAP_WIDTH = self.airspace.size_y
         config.MAP_HEIGHT = self.airspace.max_height
+
+        self.vanet = None
+        self.rsus = []
+        if getattr(config, "ENABLE_VANET", False) or config.ROUTING_PROTOCOL.upper() == "TRUAV":
+            self.vanet = UrbanVehicleSwarm(np.random.default_rng(seed + 777), n_vehicles=getattr(config, "VANET_VEHICLES", 200), area=config.MAP_LENGTH)
+            self.rsus = [RSUNode(i, pos) for i, pos in enumerate(RSU_POSITIONS)]
+            self.env.process(self._step_vanet())
         self.channel_states = {i: simpy.Resource(env, capacity=1) for i in range(n_drones)}
         self.channel = Channel(self.env, self, channel_trace)
 
@@ -95,6 +107,12 @@ class Simulator:
         )
         self.env.process(self.publish_state())
         self.env.process(self.finish())
+
+    def _step_vanet(self):
+        while True:
+            yield self.env.timeout(1_000_000)
+            if self.vanet is not None:
+                self.vanet.step(1.0)
 
     def publish_state(self):
         while True:
