@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import simpy
 
-from phy.sionna_rt import OfflineSionnaRtChannelModel, OnlineSionnaRtChannelModel
+from phy.truav_channel import TruavAnalyticalChannelModel
 from utils import config
 
 
@@ -36,12 +36,19 @@ class Channel:
         self.inboxes = {}
         self.transmissions = []
         self._identifiers = itertools.count(1)
-        if config.CHANNEL_MODE == "offline":
+        if config.CHANNEL_MODE == "truav":
+            self.channel_model = TruavAnalyticalChannelModel(simulator.event_bus)
+        elif config.CHANNEL_MODE == "offline":
             if channel_trace is None:
                 raise ValueError("Offline channel mode requires a precomputed trace")
+            from phy.sionna_rt import OfflineSionnaRtChannelModel
             self.channel_model = OfflineSionnaRtChannelModel(simulator.event_bus, channel_trace)
         elif config.CHANNEL_MODE == "online":
-            self.channel_model = OnlineSionnaRtChannelModel(simulator.event_bus)
+            try:
+                from phy.sionna_rt import OnlineSionnaRtChannelModel
+                self.channel_model = OnlineSionnaRtChannelModel(simulator.event_bus)
+            except (ImportError, FileNotFoundError):
+                self.channel_model = TruavAnalyticalChannelModel(simulator.event_bus)
         else:
             raise ValueError(f"Unsupported channel mode: {config.CHANNEL_MODE}")
 
