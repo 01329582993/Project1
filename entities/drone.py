@@ -15,6 +15,7 @@ from routing.qfanet.qfanet import QFanet
 from routing.qgeo.qgeo import QGeo
 from routing.qmr.qmr import QMR
 from routing.rlfr.rlfr import RLFR
+from routing.truav.truav import TRUAV
 from mac.csma_ca import CsmaCa
 from mac.pure_aloha import PureAloha
 from mac.tdma import Tdma
@@ -22,6 +23,7 @@ from mobility.gauss_markov_3d import GaussMarkov3D
 from mobility.random_walk_3d import RandomWalk3D
 from mobility.random_waypoint_3d import RandomWaypoint3D
 from mobility.trajectory import TraceMobility3D
+from mobility.truav_trajectory import TruavTrajectory, ZhouPatrolTrajectory
 from energy.energy_model import EnergyModel
 from allocation.channel_assignment import ChannelAssigner
 from utils import config
@@ -182,6 +184,10 @@ class Drone:
             "RANDOM_WALK_3D": RandomWalk3D,
             "RANDOMWAYPOINT3D": RandomWaypoint3D,
             "RANDOM_WAYPOINT_3D": RandomWaypoint3D,
+            "TRUAVTRAJECTORY": TruavTrajectory,
+            "TRUAV_TRAJECTORY": TruavTrajectory,
+            "ZHOUPATROLTRAJECTORY": ZhouPatrolTrajectory,
+            "ZHOU_PATROL_TRAJECTORY": ZhouPatrolTrajectory,
         }
         mode = config.MOBILITY_MODEL.replace("-", "_").upper()
         try:
@@ -206,6 +212,7 @@ class Drone:
             "DRL": BaselineDrl,
             "RL": BaselineDrl,
             "RLFR": RLFR,
+            "TRUAV": TRUAV,
         }
 
         drl_protocol_cls = getattr(config, "DRL_ROUTING_PROTOCOL_CLASS", None)
