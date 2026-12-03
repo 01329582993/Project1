@@ -92,3 +92,12 @@ class IeeeStandard:
             'slot_duration': 9,  # microseconds
             'SIFS': 10,
             'snr_threshold': 21}
+
+        # IEEE 802.11p (WAVE / V2X 5.9 GHz, 20 MHz channel, BPSK 1/2 = 6 Mbps)
+        self.p_802_11 = {'mode': 'IEEE_802_11p',
+            'carrier_frequency': 5.9 * 1e9,  # 5.9 GHz
+            'bit_rate': 6 * 1e6,  # 6 Mbps base V2X rate
+            'bandwidth': 20 * 1e6,  # 20 MHz
+            'slot_duration': 13,  # microseconds
+            'SIFS': 32,
+            'snr_threshold': 6}

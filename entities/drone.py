@@ -23,7 +23,13 @@ from mobility.gauss_markov_3d import GaussMarkov3D
 from mobility.random_walk_3d import RandomWalk3D
 from mobility.random_waypoint_3d import RandomWaypoint3D
 from mobility.trajectory import TraceMobility3D
-from mobility.truav_trajectory import TruavTrajectory, ZhouPatrolTrajectory
+from mobility.truav_trajectory import (
+    CentralizedRLTrajectory,
+    GreedyDensityTrajectory,
+    StaticPlacementTrajectory,
+    TruavTrajectory,
+    ZhouPatrolTrajectory,
+)
 from energy.energy_model import EnergyModel
 from allocation.channel_assignment import ChannelAssigner
 from utils import config
@@ -128,7 +134,8 @@ class Drone:
 
         self.channel_assigner = ChannelAssigner(self.simulator, self)
 
-        self.env.process(self.generate_data_packet())
+        if not getattr(config, "ENABLE_VANET", False):
+            self.env.process(self.generate_data_packet())
         self.env.process(self.feed_packet())
         self.env.process(self.receive())
 
@@ -186,6 +193,12 @@ class Drone:
             "RANDOM_WAYPOINT_3D": RandomWaypoint3D,
             "TRUAVTRAJECTORY": TruavTrajectory,
             "TRUAV_TRAJECTORY": TruavTrajectory,
+            "CENTRALIZEDRLTRAJECTORY": CentralizedRLTrajectory,
+            "CENTRALIZED_RL_TRAJECTORY": CentralizedRLTrajectory,
+            "GREEDYDENSITYTRAJECTORY": GreedyDensityTrajectory,
+            "GREEDY_DENSITY_TRAJECTORY": GreedyDensityTrajectory,
+            "STATICPLACEMENTTRAJECTORY": StaticPlacementTrajectory,
+            "STATIC_PLACEMENT_TRAJECTORY": StaticPlacementTrajectory,
             "ZHOUPATROLTRAJECTORY": ZhouPatrolTrajectory,
             "ZHOU_PATROL_TRAJECTORY": ZhouPatrolTrajectory,
         }
@@ -233,7 +246,11 @@ class Drone:
         packet be started. When the drone generates a data packet, it will first put it into the "transmitting_queue",
         the drone reads a data packet from the head of the queue every very short time through "feed_packet()" function.
 
+        When ENABLE_VANET is True (TRUAV mode), data traffic originates from ground vehicles
+        and targets RSUs via Simulator._step_vanet() instead of random UAV-to-UAV pairs.
         """
+        if getattr(config, "ENABLE_VANET", False):
+            return
 
         traffic_pattern = config.TRAFFIC_PATTERN.upper()
         arrival_rate = float(config.PACKET_ARRIVAL_RATE)

@@ -9,10 +9,14 @@ class Phy:
 
     def _consume_transmit_energy(self, packet):
         duration_seconds = packet.packet_length / config.BIT_RATE
+        energy_j = duration_seconds * config.TRANSMITTING_POWER
         self.my_drone.residual_energy = max(
             0.0,
-            self.my_drone.residual_energy - duration_seconds * config.TRANSMITTING_POWER,
+            self.my_drone.residual_energy - energy_j,
         )
+        metrics = getattr(self.my_drone.simulator, "metrics", None)
+        if metrics is not None and hasattr(metrics, "record_comm_energy"):
+            metrics.record_comm_energy(self.my_drone.identifier, energy_j)
 
     def unicast(self, packet, next_hop_id):
         self._consume_transmit_energy(packet)

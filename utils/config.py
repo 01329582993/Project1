@@ -130,6 +130,38 @@ DRL_NEIGHBOR_TABLE_CLASS = None
 # TRUAV VANET ground layer (disabled by default for standard UAV-only scenes)
 ENABLE_VANET = False
 VANET_VEHICLES = 200
+VANET_V2U_RANGE_M = 500.0
+VANET_U2U_RANGE_M = 2400.0
+VANET_U2R_RANGE_M = 2400.0
+VANET_VEHICLE_DIST = "clustered"  # "clustered" or "uniform"
+VANET_ROAD_GRID = False
+TRUAV_STRICT_LOCAL = True
+TRUAV_PAPER_PARAMS = False
+
+
+def apply_truav_profile(paper_params: bool = False):
+    """Apply IEEE 802.11p (5.9 GHz, 20 MHz, 1.0 W UAV Tx) and Table I energy defaults."""
+    global IEEE_802_11, TRANSMITTING_POWER, CARRIER_FREQUENCY, BANDWIDTH, BIT_RATE
+    global BIT_TRANSMISSION_TIME, SINR_THRESHOLD_DB, SLOT_DURATION, SIFS_DURATION
+    global DIFS_DURATION, ACK_TIMEOUT, INITIAL_ENERGY, ROUTING_NEIGHBOR_DISTANCE
+    global TRUAV_PAPER_PARAMS
+
+    p_std = IeeeStandard().p_802_11
+    IEEE_802_11 = p_std
+    TRANSMITTING_POWER = 1.0  # Table I: UAV transmit power = 1.0 W (30 dBm)
+    CARRIER_FREQUENCY = p_std["carrier_frequency"]  # 5.9 GHz
+    BANDWIDTH = p_std["bandwidth"]  # 20 MHz
+    BIT_RATE = p_std["bit_rate"]  # 6 Mbps (802.11p BPSK 1/2)
+    BIT_TRANSMISSION_TIME = 1.0 / BIT_RATE * 1e6
+    SINR_THRESHOLD_DB = p_std["snr_threshold"]  # 6 dB
+    SLOT_DURATION = p_std["slot_duration"]  # 13 us
+    SIFS_DURATION = p_std["SIFS"]  # 32 us
+    DIFS_DURATION = SIFS_DURATION + 2 * SLOT_DURATION
+    ACK_TIMEOUT = ACK_PACKET_LENGTH / BIT_RATE * 1e6 + SIFS_DURATION + 120
+    # Enough battery budget so 100 s episodes (20-25 kJ) don't trigger mid-episode sleep
+    INITIAL_ENERGY = 500.0 * 1e3
+    ROUTING_NEIGHBOR_DISTANCE = VANET_U2U_RANGE_M
+    TRUAV_PAPER_PARAMS = bool(paper_params)
 
 
 def reset_runtime_ids():

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import simpy
 
 from phy.truav_channel import TruavAnalyticalChannelModel
+from simulator.log import logger
 from utils import config
 
 
@@ -47,7 +48,10 @@ class Channel:
             try:
                 from phy.sionna_rt import OnlineSionnaRtChannelModel
                 self.channel_model = OnlineSionnaRtChannelModel(simulator.event_bus)
-            except (ImportError, FileNotFoundError):
+            except (ImportError, FileNotFoundError) as exc:
+                logger.warning(
+                    "Sionna RT unavailable (%s); falling back to TruavAnalyticalChannelModel", exc
+                )
                 self.channel_model = TruavAnalyticalChannelModel(simulator.event_bus)
         else:
             raise ValueError(f"Unsupported channel mode: {config.CHANNEL_MODE}")
@@ -104,8 +108,14 @@ class Channel:
     def _channel_overlaps(self, first_channel, second_channel):
         return abs(first_channel - second_channel) < 5
 
+    def _all_nodes(self):
+        rsus = getattr(self.simulator, "rsus", None) or []
+        if not rsus:
+            return self.simulator.drones
+        return list(self.simulator.drones) + list(rsus)
+
     def _evaluate(self, target, receiver_id):
-        drones = self.simulator.drones
+        drones = self._all_nodes()
         target_duration = target.end_time - target.start_time
         overlapping = []
         for candidate in self.transmissions:
@@ -187,7 +197,7 @@ class Channel:
             return False
         gains = self.channel_model.gains(
             self.env.now,
-            self.simulator.drones,
+            self._all_nodes(),
             [transmission.transmitter_id for transmission in transmissions],
             [drone.identifier],
         )
@@ -205,7 +215,7 @@ class Channel:
         transmitter_ids = [transmitter_id]
         transmitter_ids.extend(transmission.transmitter_id for transmission in transmissions)
         gains = self.channel_model.gains(
-            self.env.now, self.simulator.drones, transmitter_ids, [receiver_id]
+            self.env.now, self._all_nodes(), transmitter_ids, [receiver_id]
         )
         gain = gains[(transmitter_id, receiver_id)]
         signal = config.TRANSMITTING_POWER * gain
